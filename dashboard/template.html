@@ -1,0 +1,287 @@
+<title>Ride Height Lab</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a pit-wall engineering screen, same family as PU Efficiency Lab
+   IDEA the set-up sheet signed before parc fermé: how low can we run on THIS track without failing the plank check
+   PICTURE the real 2026 lap: speed on top, the three plank holes' heights below, the track line in red
+   COLOUR carbon ground, white ink, red = track/limit, blue/aqua/orange = front/middle/rear hole, purple = faster, yellow = risk
+   TYPE Titillium Web 900 display + Titillium Web text
+   LAYOUT laptop: controls left sticky, track chips + KPIs + lap trace right, then wear rows + set-up map; phone: chips, KPIs, trace, controls, rest */
+:root{color-scheme:dark;--bg:#0a0b0f;--panel:#12141b;--line:#262a36;--ink:#f3f4f6;--ink2:#a2a8b5;--red:#e10600;--cyan:#2bd9f0;--purple:#b45cff;--yellow:#ffd21f;--green:#2fd16b;--hF:#4d9bff;--hM:#00c49a;--hR:#ff8a3d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1440px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;border-bottom:2px solid var(--red);padding-bottom:14px;margin-bottom:18px}
+h1{font-weight:900;font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h1 small{display:block;font-weight:400;font-size:16px;color:var(--ink2);letter-spacing:0;margin-top:6px}
+h2{font-size:17px;font-weight:700;margin:0 0 2px}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 10px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"trk" "kpi" "lap" "ctl" "wear" "map" "notes"}
+@media(min-width:960px){.grid{grid-template-columns:300px minmax(0,1fr) minmax(0,1fr);grid-template-areas:"ctl trk trk" "ctl kpi kpi" "ctl lap lap" "ctl wear map" "ctl notes notes"}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.ctl{grid-area:ctl;align-self:start}
+@media(min-width:960px){.ctl{position:sticky;top:12px}}
+.trk{grid-area:trk;display:flex;flex-wrap:wrap;gap:6px}
+.trk button{font:700 14px "Titillium Web",sans-serif;color:var(--ink2);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer}
+.trk button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.kpis{grid-area:kpi;display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+@media(min-width:960px){.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.kpi{background:var(--panel);padding:12px 14px}
+.kpi span{display:block;color:var(--ink2);font-size:13px}
+.kpi b{display:block;font-weight:900;font-size:clamp(24px,2.4vw,32px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi b small{font-size:.5em;font-weight:700;margin-left:3px}
+.kpi i{font-style:normal;font-size:13px;color:var(--ink2);white-space:nowrap}
+.kpi.fast b{color:var(--purple)}.kpi.slow b{color:var(--yellow)}.kpi.bad b{color:var(--red)}.kpi.ok b{color:var(--green)}
+.lap{grid-area:lap}.wear{grid-area:wear}.map{grid-area:map}.notes{grid-area:notes}
+.fig{position:relative;min-height:300px}
+.fig.big{min-height:400px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font-family:"Titillium Web",sans-serif;font-size:13px;fill:var(--ink2);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.field{margin:0 0 12px}
+.field label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:600;font-size:15px}
+.field output{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font:700 11px "Titillium Web",sans-serif;padding:1px 6px;border-radius:3px;margin:0 2px;vertical-align:1px}
+.tag.reg{background:#0f3a2a;color:var(--green)}.tag.as{background:#3a2f0a;color:var(--yellow)}.tag.me{background:#232f45;color:#8fb7ff}.tag.pu{background:#33204a;color:#d3a6ff}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none;margin:2px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(90deg,var(--red) var(--p,50%),var(--line) var(--p,50%));border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:var(--line);border-radius:2px}
+input[type=range]::-moz-range-progress{height:4px;background:var(--red)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid var(--red);margin-top:-8px;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:4px solid var(--red);cursor:pointer}
+.check{display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px;margin:4px 0 14px;min-height:44px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--red)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.reset{font:700 15px "Titillium Web",sans-serif;color:var(--ink);background:none;border:1px solid var(--line);border-radius:6px;padding:10px 16px;min-height:44px;cursor:pointer;width:100%}
+.reset:hover{border-color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--ink2);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);vertical-align:4px;margin-right:6px}
+.rows{display:grid;gap:10px;margin-top:8px}
+.row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
+.row .bar{position:relative;height:18px;background:#1b1e28;border-radius:3px}
+.row .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c)}
+.row .bar em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red)}
+.row b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.notes{font-size:15px;color:var(--ink2)}
+.notes h2{color:var(--ink)}
+.notes ul{margin:6px 0 0;padding-left:18px}
+.notes li{margin:4px 0}
+.notes b{color:var(--ink)}
+</style>
+
+<div class="band">
+<header>
+  <h1>Ride height vs plank wear<small>Front and rear set-up on real 2026 laps: how low can the floor run before the plank fails the 8 mm check?</small></h1>
+</header>
+
+<div class="grid">
+  <nav class="trk" id="trk" aria-label="Track"></nav>
+
+  <section class="panel ctl" aria-label="Set-up">
+    <h2>Set-up sheet</h2>
+    <p class="sub">Every slider drives every chart. Set-up values are <span class="tag as">ASSUMPTION</span>.</p>
+    <div class="field"><label for="hF0">Static front height<output id="o-hF0"></output></label><input type="range" id="hF0" min="12" max="40" step="1"></div>
+    <div class="field"><label for="hR0">Static rear height<output id="o-hR0"></output></label><input type="range" id="hR0" min="25" max="70" step="1"></div>
+    <div class="field"><label for="kF">Front suspension rate<output id="o-kF"></output></label><input type="range" id="kF" min="400" max="1600" step="50"></div>
+    <div class="field"><label for="kR">Rear suspension rate<output id="o-kR"></output></label><input type="range" id="kR" min="250" max="1000" step="25"></div>
+    <div class="field"><label for="sg">Bumps and kerbs (σ)<output id="o-sg"></output></label><input type="range" id="sg" min="1" max="6" step="0.25"></div>
+    <label class="check"><input type="checkbox" id="slm" checked> Straight-line mode allowed (dry)</label>
+    <button class="reset" id="reset" type="button">Reset to reference set-up</button>
+    <p class="sub" style="margin-top:12px">Plank 10 mm new, 8 mm min <span class="tag reg">REG</span> C3.6.1(d). Wheelbase 3.40 m, 768 kg <span class="tag reg">REG</span>. Lap speed and braking <span class="tag me">MEASURED</span> FastF1.</p>
+  </section>
+
+  <div class="kpis" aria-live="polite">
+    <div class="kpi" id="c-w"><span>Worst hole wear</span><b id="k-w"></b><i id="k-wh"></i></div>
+    <div class="kpi" id="c-r"><span>DSQ risk</span><b id="k-r"></b><i>any hole &gt; 2 mm</i></div>
+    <div class="kpi" id="c-t"><span>Lap time</span><b id="k-t"></b><i>vs reference set-up</i></div>
+    <div class="kpi"><span>Lowest point on the lap</span><b id="k-m"></b><i id="k-mw"></i></div>
+    <div class="kpi"><span>Aero balance</span><b id="k-b"></b><i>front, fast corners</i></div>
+  </div>
+
+  <section class="panel lap">
+    <h2 id="lap-title">Plank height around the lap</h2>
+    <p class="sub">Mean height of each hole at half fuel. Below the red line the plank rubs; bumps make it touch well before that.</p>
+    <div class="fig big"><svg id="s-lap" role="img" aria-label="Speed and plank heights along the lap"></svg></div>
+    <div class="legend"><span style="--c:var(--hF)">front hole (titanium skid)</span><span style="--c:var(--hM)">middle hole</span><span style="--c:var(--hR)">rear hole (titanium skid)</span><span style="--c:#8b93a3">speed</span></div>
+  </section>
+
+  <section class="panel wear">
+    <h2>Race wear per hole</h2>
+    <p class="sub">Expected wear over the race. Red tick = 2 mm limit.</p>
+    <div class="rows" id="rows"></div>
+    <h2 style="margin-top:20px">All tracks, this set-up</h2>
+    <p class="sub">Worst-hole wear.</p>
+    <div class="rows" id="all"></div>
+  </section>
+
+  <section class="panel map">
+    <h2 id="map-title">Front / rear set-up map</h2>
+    <p class="sub">Lap time for each static set-up. Brighter = faster, cross = DSQ risk above 1 %, ring = yours.</p>
+    <div class="fig"><svg id="s-map" role="img" aria-label="Set-up map"></svg></div>
+  </section>
+
+  <section class="panel notes">
+    <h2>What is measured, what is assumed</h2>
+    <ul>
+      <li><b><span class="tag reg">REG</span></b> FIA 2026 Section C issue 17: plank 10 ± 0.2 mm new, 8 mm minimum at the hole peripheries (C3.6.1(d)), front hole 500 mm behind the front axle, rear hole at least 500 mm ahead of the rear axle (C3.6.1(c)), titanium skid mandatory at the front (C3.6.3). Wheelbase max 3.40 m, minimum mass 768 kg.</li>
+      <li><b><span class="tag me">MEASURED</span></b> Speed, throttle and trajectory of the fastest 2026 race lap (FastF1). Longitudinal acceleration is derived from it. FastF1 has no ride-height data.</li>
+      <li><b><span class="tag pu">PUBLIC</span></b> Shape of the ground-effect curve (downforce rises as the floor drops, then falls: Ruhrmann &amp; Zhang 2003). Bumpy tracks (Austin, Las Vegas, Bahrain) cited in the 2023-2025 plank disqualifications. Teams run close to the limit: disqualified cars measured 8.4-8.9 mm against 9 mm in 2025.</li>
+      <li><b><span class="tag as">ASSUMPTION</span></b> Aero map and balance, straight-line mode effect (wings keep 35 % of their load), springs, anti-dive, centre of gravity 0.28 m, wear law, lap-time sensitivities.</li>
+      <li><b>Limits</b> Quasi-static: no damping, no porpoising dynamics, no roll, no bump stops or tyre growth. The middle hole position is assumed. Results are plausible, not predictive.</li>
+    </ul>
+  </section>
+</div>
+</div>
+
+<script>
+{
+const TRACKS = /*TRACKS*/[];
+const $ = id => document.getElementById(id);
+const G = 9.81, RHO = 1.2, L = 3.40, MASS = 768, LIMIT = 2.0;
+const HOLES = [['front', 0.50, 'ti'], ['middle', 1.80, 'pl'], ['rear', 2.90, 'ti']];
+const HCOL = { front: 'var(--hF)', middle: 'var(--hM)', rear: 'var(--hR)' };
+const WF = 0.45, HCG = 0.28, FUEL_X = 1.55, FUEL0 = 70, CDA = 1.0, ZD = 0.45;
+const KTF = 550, KTR = 550, ANTI = 0.30, KC = 3000;
+const FW = [0.55, -0.70], RW = [0.85, 3.95], FLOOR = 2.60, DECAY = 40, THROAT = 1.20, STALL = 6, SDEPTH = 0.45;
+const XCP = 1.95, XCP_MM = 0.005, RAKE_REF = 15, SLM_W = 0.35, SLM_D = 0.65;
+const KW = { pl: 0.040, ti: 0.016 }, SPREAD = 0.35, FLUCT = 0.05;
+const S_PCT = 0.02, BAL_T = 0.40, BAL_S = 0.010;
+const DEF = { hF0: 22, hR0: 40, kF: 900, kR: 450 };
+const BUMPY = { united_states: 4, las_vegas: 4, bahrain: 4 };
+const ids = ['hF0', 'hR0', 'kF', 'kR', 'sg'];
+const unit = { hF0: ' mm', hR0: ' mm', kF: ' N/mm', kR: ' N/mm', sg: ' mm' };
+let track = TRACKS.find(t => t.slug === 'las_vegas') || TRACKS[0];
+
+const ph = (hF, hR, x) => hF + (hR - hF) * x / L;
+function floorCla(h) { h = Math.max(h, 0); let f = FLOOR * Math.exp(-h / DECAY); if (h < STALL) { const u = (STALL - h) / STALL; f *= 1 - SDEPTH * u * u; } return f; }
+function aero(hF, hR, v, slm) {
+  const q = .5 * RHO * (v / 3.6) ** 2, w = slm ? SLM_W : 1;
+  const cf = floorCla(ph(hF, hR, THROAT)), xcp = XCP - XCP_MM * ((hR - hF) - RAKE_REF);
+  const parts = [[FW[0] * w, FW[1]], [RW[0] * w, RW[1]], [cf, xcp]];
+  let fr = 0, tot = 0; for (const [c, x] of parts) { fr += q * c * (L - x) / L; tot += c; }
+  return [fr, q * tot - fr, tot, q * CDA * (slm ? SLM_D : 1)];
+}
+function contact(hF, hR) { let a = 0, b = 0; for (const [, x] of HOLES) { const p = -ph(hF, hR, x); if (p > 0) { a += KC * p * (L - x) / L; b += KC * p * x / L; } } return [a, b]; }
+function solve(v, ax, fuel, s, slm) {
+  const cFa = 1 / s.kF + 1 / KTF, cRa = 1 / s.kR + 1 / KTR;
+  const cFl = (1 - ANTI) / s.kF + 1 / KTF, cRl = (1 - ANTI) / s.kR + 1 / KTR;
+  const fw = fuel * G, m = MASS + fuel, fF = fw * (L - FUEL_X) / L, fR = fw - fF;
+  const res = (hF, hR) => {
+    const [aF, aR, , dr] = aero(hF, hR, v, slm), dF = (-m * ax * G * HCG - dr * ZD) / L, [gF, gR] = contact(hF, hR);
+    return [hF - (s.hF0 - cFa * (aF + fF - gF) - cFl * dF), hR - (s.hR0 - cRa * (aR + fR - gR) + cRl * dF)];
+  };
+  let hF = s.hF0, hR = s.hR0;
+  for (let it = 0; it < 40; it++) {
+    const r = res(hF, hR); if (Math.abs(r[0]) + Math.abs(r[1]) < 1e-4) break;
+    const e = .01, r1 = res(hF + e, hR), r2 = res(hF, hR + e);
+    const a = (r1[0] - r[0]) / e, c = (r1[1] - r[1]) / e, b = (r2[0] - r[0]) / e, d = (r2[1] - r[1]) / e, det = a * d - b * c;
+    hF += .8 * (-r[0] * d + b * r[1]) / det; hR += .8 * (-a * r[1] + c * r[0]) / det;
+  }
+  return [hF, hR];
+}
+const phi = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+function erf(x) { const t = 1 / (1 + .3275911 * Math.abs(x)); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }
+const Phi = x => .5 * (1 + erf(x / Math.SQRT2));
+const pen = (mu, s) => s * phi(mu / s) - mu * (1 - Phi(mu / s));
+function lapState(t, fuel, s, sg, useSlm) {
+  return t.p.map(([d, v, ax, ay, slm]) => {
+    const on = !!slm && useSlm, [hF, hR] = solve(v, ax, fuel, s, on), [aF, aR, cla] = aero(hF, hR, v, on);
+    const sF = Math.hypot(sg, FLUCT * aF / s.kF), sR = Math.hypot(sg, FLUCT * aR / s.kR);
+    return { d, v, ax, ay, cla, bal: aF / (aF + aR), holes: HOLES.map(([n, x, mat]) => { const w = x / L; return [ph(hF, hR, x), (1 - w) * sF + w * sR, mat]; }) };
+  });
+}
+function race(t, s, sg, useSlm) {
+  const km = (t.p[1][0] - t.p[0][0]) / 1000, fu = [FUEL0, FUEL0 / 2, 0];
+  const st = fu.map(f => lapState(t, f, s, sg, useSlm));
+  const lw = st.map(S => { const w = [0, 0, 0]; for (const p of S) p.holes.forEach(([h, sd, mat], i) => w[i] += KW[mat] * km * pen(h, sd)); return w; });
+  const wear = [0, 1, 2].map(i => t.laps * (lw[0][i] + 4 * lw[1][i] + lw[2][i]) / 6);
+  let ok = 1; for (const w of wear) ok *= 1 - dsq(w);
+  return { wear, p: 1 - ok, mid: st[1] };
+}
+function dsq(w) { if (w <= 0) return 0; const mu = Math.log(w) - SPREAD ** 2 / 2; return 1 - Phi((Math.log(LIMIT) - mu) / SPREAD); }
+function aeroScore(S) { let n = 0, c = 0, b = 0; for (const p of S) if (p.v > 150 && (p.ay > 1.5 || p.ax < -1.5)) { const w = p.v * p.v; n += w; c += w * p.cla; b += w * p.bal; } return [c / n, b / n]; }
+const lapDelta = (S, ref) => { const [c, b] = aeroScore(S); return -S_PCT * 100 * (c / ref - 1) + BAL_S * (100 * (b - BAL_T)) ** 2; };
+
+const fmt = (x, d = 1) => x.toFixed(d).replace('-', '−');
+const P = () => ({ hF0: +$('hF0').value, hR0: +$('hR0').value, kF: +$('kF').value, kR: +$('kR').value });
+const refCla = {};
+function ref(t) { if (refCla[t.slug] == null) refCla[t.slug] = aeroScore(race(t, DEF, BUMPY[t.slug] || 3, true).mid)[0]; return refCla[t.slug]; }
+function setDefaults() { for (const k in DEF) $(k).value = DEF[k]; $('sg').value = BUMPY[track.slug] || 3; $('slm').checked = true; }
+
+$('trk').innerHTML = TRACKS.map(t => `<button type="button" data-s="${t.slug}">${t.short}</button>`).join('');
+$('trk').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; track = TRACKS.find(t => t.slug === b.dataset.s); $('sg').value = BUMPY[track.slug] || 3; update(); });
+
+let R = null;
+function update() {
+  for (const i of ids) { const el = $(i); el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min) * 100 + '%'); $('o-' + i).textContent = (+el.value).toLocaleString('en') + unit[i]; }
+  document.querySelectorAll('#trk button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === track.slug));
+  const s = P(), sg = +$('sg').value, slm = $('slm').checked;
+  R = race(track, s, sg, slm);
+  const wi = R.wear.indexOf(Math.max(...R.wear)), w = R.wear[wi], t = lapDelta(R.mid, ref(track));
+  let mn = Infinity, md = 0; for (const p of R.mid) for (const [h] of p.holes) if (h < mn) { mn = h; md = p.d; }
+  $('k-w').innerHTML = fmt(w, 2) + '<small>mm</small>'; $('k-wh').textContent = HOLES[wi][0] + ' hole, limit 2 mm'; $('c-w').className = 'kpi ' + (w > LIMIT ? 'bad' : w > 1.3 ? 'slow' : 'ok');
+  $('k-r').innerHTML = fmt(100 * R.p, R.p < .1 ? 1 : 0) + '<small>%</small>'; $('c-r').className = 'kpi ' + (R.p > .1 ? 'bad' : R.p > .01 ? 'slow' : 'ok');
+  $('k-t').innerHTML = (t > 0 ? '+' : '') + fmt(t, 2) + '<small>s</small>'; $('c-t').className = 'kpi ' + (t < -.005 ? 'fast' : 'slow');
+  $('k-m').innerHTML = fmt(mn) + '<small>mm</small>'; $('k-mw').textContent = 'at ' + fmt(md / 1000, 2) + ' km, mean height';
+  $('k-b').innerHTML = fmt(100 * aeroScore(R.mid)[1]) + '<small>%</small>';
+  $('lap-title').textContent = `${track.name} 2026: plank height around ${track.driver}'s fastest lap`;
+  $('rows').innerHTML = HOLES.map(([n], i) => row(n, R.wear[i], HCOL[n])).join('');
+  const all = TRACKS.map(t => [t.short, Math.max(...race(t, s, t.slug === track.slug ? sg : BUMPY[t.slug] || 3, slm).wear)]).sort((a, b) => b[1] - a[1]);
+  $('all').innerHTML = all.map(([n, w]) => row(n, w, n === track.short ? 'var(--red)' : '#5a6070')).join('');
+  drawLap(); drawMap();
+}
+const row = (n, w, c) => `<div class="row"><span>${n}</span><div class="bar"><i style="width:${Math.min(w / 3, 1) * 100}%;--c:${c}"></i><em style="left:${LIMIT / 3 * 100}%"></em></div><b>${fmt(w, 2)} mm</b></div>`;
+
+function ticks(lo, hi, n) { const r = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(r)), f = r / p, st = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p, o = []; for (let x = Math.ceil(lo / st) * st; x <= hi + 1e-9; x += st) o.push(+x.toFixed(6)); return o; }
+function drawLap() {
+  const s = $('s-lap'), W = s.clientWidth, H = s.clientHeight, m = { l: 44, r: 12, t: 8, b: 34 };
+  const top = H * .28, X = d => m.l + d / track.lap * (W - m.l - m.r);
+  const hmax = Math.max(40, ...R.mid.flatMap(p => p.holes.map(h => h[0]))), hmin = Math.min(-3, ...R.mid.flatMap(p => p.holes.map(h => h[0])));
+  const Y = h => H - m.b - (h - hmin) / (hmax - hmin) * (H - m.b - top - 14), Yv = v => m.t + (1 - v / 360) * (top - m.t);
+  let g = '';
+  for (const t of ticks(hmin, hmax, 5)) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end">${t}</text>`;
+  for (const t of ticks(0, track.lap / 1000, W < 520 ? 4 : 8)) g += `<text x="${X(t * 1000)}" y="${H - m.b + 18}" text-anchor="middle">${t}</text>`;
+  g += `<text x="${W - m.r}" y="${H - 2}" text-anchor="end">km</text><text x="${m.l - 8}" y="${top - 2}" text-anchor="end">mm</text>`;
+  g += `<path d="${R.mid.map((p, i) => (i ? 'L' : 'M') + X(p.d).toFixed(1) + ' ' + Yv(p.v).toFixed(1)).join('')}" fill="none" stroke="#8b93a3" stroke-width="1.5"/><text x="${m.l - 8}" y="${Yv(300) + 4}" text-anchor="end">300</text><line x1="${m.l}" x2="${W - m.r}" y1="${Yv(300)}" y2="${Yv(300)}" stroke="var(--line)" stroke-dasharray="2 4"/>`;
+  g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--red)" stroke-width="2"/>`;
+  HOLES.forEach(([n], i) => g += `<path d="${R.mid.map((p, j) => (j ? 'L' : 'M') + X(p.d).toFixed(1) + ' ' + Y(p.holes[i][0]).toFixed(1)).join('')}" fill="none" stroke="${HCOL[n]}" stroke-width="2"/>`);
+  s.innerHTML = g;
+}
+let mapTimer = 0;
+function drawMap() {
+  clearTimeout(mapTimer);
+  mapTimer = setTimeout(() => {
+    const s = $('s-map'), W = s.clientWidth, H = s.clientHeight, m = { l: 44, r: 10, t: 8, b: 40 }, p = P(), sg = +$('sg').value, slm = $('slm').checked;
+    const hFs = Array.from({ length: 11 }, (_, i) => 12 + 2.5 * i), hRs = Array.from({ length: 12 }, (_, i) => 28 + 3.5 * i), rf = ref(track);
+    const cells = []; for (const hF of hFs) for (const hR of hRs) { const r = race(track, { ...p, hF0: hF, hR0: hR }, sg, slm); cells.push([hF, hR, lapDelta(r.mid, rf), r.p]); }
+    const lo = Math.min(...cells.map(c => c[2])), hi = Math.max(...cells.map(c => c[2]));
+    const cw = (W - m.l - m.r) / hRs.length, ch = (H - m.t - m.b) / hFs.length;
+    const X = hR => m.l + (hR - hRs[0]) / 3.5 * cw, Y = hF => H - m.b - (hF - hFs[0] + 2.5) / 2.5 * ch;
+    let g = '', best = null;
+    for (const [hF, hR, t, pr] of cells) {
+      const k = (t - lo) / (hi - lo || 1), col = `color-mix(in srgb, #6a2bd9 ${Math.round((1 - k) * 100)}%, #1b1e28)`;
+      g += `<rect x="${X(hR) + 1}" y="${Y(hF) + 1}" width="${cw - 2}" height="${ch - 2}" rx="2" fill="${col}"/>`;
+      if (pr > .01) g += `<path d="M${X(hR) + cw * .35} ${Y(hF) + ch * .35}l${cw * .3} ${ch * .3}m0 ${-ch * .3}l${-cw * .3} ${ch * .3}" stroke="var(--yellow)" stroke-width="1.5"/>`;
+      else if (!best || t < best[2]) best = [hF, hR, t];
+    }
+    hFs.forEach((hF, i) => { if (i % 2 === 0) g += `<text x="${m.l - 6}" y="${Y(hF) + ch / 2 + 4}" text-anchor="end">${hF}</text>`; });
+    hRs.forEach((hR, i) => { if (i % (W < 520 ? 3 : 2) === 0) g += `<text x="${X(hR) + cw / 2}" y="${H - m.b + 16}" text-anchor="middle">${hR}</text>`; });
+    g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 4}" text-anchor="middle">Static rear height (mm)</text><text transform="translate(12 ${(m.t + H - m.b) / 2}) rotate(-90)" text-anchor="middle">Static front height (mm)</text>`;
+    const cx = m.l + (p.hR0 - hRs[0] + 1.75) / 3.5 * cw, cy = H - m.b - (p.hF0 - hFs[0] + 1.25) / 2.5 * ch;
+    g += `<circle cx="${cx}" cy="${cy}" r="8" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+    s.innerHTML = g;
+    $('map-title').textContent = best ? `Fastest legal set-up here: ${best[0]} / ${best[1]} mm (${best[2] > 0 ? '+' : ''}${fmt(best[2], 2)} s)` : 'No set-up on the map stays under 1 % risk';
+  }, 60);
+}
+
+for (const i of ids) $(i).addEventListener('input', update);
+$('slm').addEventListener('change', update);
+$('reset').addEventListener('click', () => { setDefaults(); update(); });
+const ro = new ResizeObserver(() => { if (R) { drawLap(); drawMap(); } });
+setDefaults(); update();
+ro.observe($('s-lap')); ro.observe($('s-map'));
+}
+</script>

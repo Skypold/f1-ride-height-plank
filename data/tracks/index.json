@@ -1,0 +1,83 @@
+[
+ {
+  "slug": "italian",
+  "name": "Italian Grand Prix",
+  "laps": 53,
+  "lap_m": 5755.5,
+  "lap_time_s": 83.504,
+  "driver": "ANT",
+  "vmax_kmh": 329.8
+ },
+ {
+  "slug": "las_vegas",
+  "name": "Las Vegas Grand Prix",
+  "laps": 50,
+  "lap_m": 6160.5,
+  "lap_time_s": 95.591,
+  "driver": "LAW",
+  "vmax_kmh": 349.0
+ },
+ {
+  "slug": "belgian",
+  "name": "Belgian Grand Prix",
+  "laps": 44,
+  "lap_m": 6923.3,
+  "lap_time_s": 108.89,
+  "driver": "NOR",
+  "vmax_kmh": 326.0
+ },
+ {
+  "slug": "united_states",
+  "name": "United States Grand Prix",
+  "laps": 56,
+  "lap_m": 5434.9,
+  "lap_time_s": 97.976,
+  "driver": "LEC",
+  "vmax_kmh": 321.8
+ },
+ {
+  "slug": "chinese",
+  "name": "Chinese Grand Prix",
+  "laps": 56,
+  "lap_m": 5384.9,
+  "lap_time_s": 95.275,
+  "driver": "ANT",
+  "vmax_kmh": 321.0
+ },
+ {
+  "slug": "bahrain",
+  "name": "Bahrain Grand Prix",
+  "laps": 55,
+  "lap_m": 5459.6,
+  "lap_time_s": 98.22,
+  "driver": "VER",
+  "vmax_kmh": 306.0
+ },
+ {
+  "slug": "azerbaijan",
+  "name": "Azerbaijan Grand Prix",
+  "laps": 51,
+  "lap_m": 5953.5,
+  "lap_time_s": 104.916,
+  "driver": "RUS",
+  "vmax_kmh": 326.0
+ },
+ {
+  "slug": "british",
+  "name": "British Grand Prix",
+  "laps": 52,
+  "lap_m": 5818.4,
+  "lap_time_s": 91.777,
+  "driver": "ANT",
+  "vmax_kmh": 301.9
+ },
+ {
+  "slug": "qatar",
+  "name": "Qatar Grand Prix",
+  "laps": 57,
+  "lap_m": 5389.0,
+  "lap_time_s": 85.407,
+  "driver": "ANT",
+  "vmax_kmh": 323.0
+ }
+]

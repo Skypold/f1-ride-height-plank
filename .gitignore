@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+data/cache/
+dashboard/artifact.html
